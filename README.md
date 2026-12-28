@@ -10,7 +10,7 @@
 [![Lean 4.37.1](https://img.shields.io/badge/Lean%204.37.1-426%20theorems-ff5018.svg)](verification/README.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-ff5018.svg)](LICENSE)
 
-**Current release:** `v0.8.0` ([documentation](docs/index.md) · [changelog](CHANGELOG.md) · [DSP & SDR guide](docs/user/dsp-guide.md) · [exact math](docs/user/exact-math.md) · [formal verification](verification/README.md) · [C ABI](docs/developer/c-abi.md))
+**Current release:** `v0.8.1` ([documentation](docs/index.md) · [changelog](CHANGELOG.md) · [DSP & SDR guide](docs/user/dsp-guide.md) · [exact math](docs/user/exact-math.md) · [formal verification](verification/README.md) · [C ABI](docs/developer/c-abi.md))
 
 `libexact` is a freestanding, zero-libc, MIT-licensed **Exact Arithmetic, Lattice, Algebraic & SIMD DSP Library** for **Zig** and **C99 / C++17**.
 
@@ -42,7 +42,7 @@
 ## Zig Package Usage
 
 ```console
-$ zig fetch --save https://github.com/struct-foo/libexact/archive/refs/tags/v0.8.0.tar.gz
+$ zig fetch --save https://github.com/struct-foo/libexact/archive/refs/tags/v0.8.1.tar.gz
 ```
 
 ```zig

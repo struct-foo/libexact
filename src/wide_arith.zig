@@ -618,6 +618,7 @@ pub inline fn montProduct(
     a: [L]Vec(W),
     b: ?[L]Vec(W),
 ) [L]Vec(W) {
+    @setEvalBranchQuota(16_384);
     comptime std.debug.assert(L >= 2 and L <= max_mont_limbs);
     const V = Vec(W);
     const S = ShiftVec(W);

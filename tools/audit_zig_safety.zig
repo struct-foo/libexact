@@ -12,6 +12,8 @@
 //!   7. `@constCast` outside raw Linux `madvise` syscall in `loader.zig`
 //!   8. Large stack-allocated arrays (`>= 16 KiB`) in production code
 //!   9. Non-optional pointer parameters or closed `enum(c_int)` in C ABI export files
+//!  10. Narrow unsigned integer (`u1`..`u7`) declarations performing arithmetic on `@bitSizeOf(...)`
+//!      without explicit `@intCast(...)` (prevents Zig peer-type-resolution overflow like `u6 = @bitSizeOf(u64) - u6`)
 //!
 //! Usage:
 //!   audit-zig-safety [--max-total N] <dir1> [dir2 ...]
@@ -395,6 +397,51 @@ pub fn auditSource(
                 });
             }
         }
+        // Rule 10: Narrow unsigned integer (`u1`..`u7`) declarations performing arithmetic
+        // on `@bitSizeOf(...)` must widen and explicitly `@intCast(...)` so peer-type
+        // resolution cannot coerce `@bitSizeOf(T)` (e.g. 64) into a narrow type (e.g. `u6`).
+        if ((t.tag == .keyword_const or t.tag == .keyword_var) and i + 4 < n and
+            toks[i + 1].tag == .identifier and
+            toks[i + 2].tag == .colon and
+            toks[i + 3].tag == .identifier and
+            toks[i + 4].tag == .equal)
+        {
+            const ty_txt = sliceOf(src, toks[i + 3]);
+            const is_narrow_u = ty_txt.len == 2 and ty_txt[0] == 'u' and ty_txt[1] >= '1' and ty_txt[1] <= '7';
+            if (is_narrow_u) {
+                var j = i + 5;
+                var pdepth: usize = 0;
+                var has_bitsizeof = false;
+                var has_arith = false;
+                var has_intcast = false;
+                while (j < n) : (j += 1) {
+                    const tj = toks[j];
+                    if (tj.tag == .l_paren or tj.tag == .l_brace or tj.tag == .l_bracket) {
+                        pdepth += 1;
+                    } else if (tj.tag == .r_paren or tj.tag == .r_brace or tj.tag == .r_bracket) {
+                        if (pdepth == 0) break;
+                        pdepth -= 1;
+                    } else if (pdepth == 0 and tj.tag == .semicolon) {
+                        break;
+                    }
+                    if (tj.tag == .builtin) {
+                        const b = sliceOf(src, tj);
+                        if (std.mem.eql(u8, b, "@bitSizeOf")) has_bitsizeof = true;
+                        if (std.mem.eql(u8, b, "@intCast")) has_intcast = true;
+                    } else if (tj.tag == .minus or tj.tag == .plus or tj.tag == .asterisk) {
+                        has_arith = true;
+                    }
+                }
+                if (has_bitsizeof and has_arith and !has_intcast) {
+                    try findings.append(alloc, .{
+                        .rule = "narrow-bitsize-arith",
+                        .file = path,
+                        .line = t.line,
+                        .detail = "narrow integer (`u1`..`u7`) arithmetic with `@bitSizeOf(...)` must use `@intCast(...)` over widened/comptime_int operands",
+                    });
+                }
+            }
+        }
     }
 }
 
@@ -472,7 +519,7 @@ pub fn main(init: std.process.Init) !void {
     }
 
     std.debug.print(
-        "audit-safety OK: {d} findings across {d} Zig files (9 rules enforced).\n",
+        "audit-safety OK: {d} findings across {d} Zig files (10 rules enforced).\n",
         .{ findings.items.len, files_scanned },
     );
 }
@@ -492,8 +539,9 @@ test "audit_zig_safety: catches every forbidden pattern and ignores tests/commen
         \\    const d = arr[i..][0..8].*;
         \\    const e: u32 = @intFromFloat(f);
         \\    const g = @constCast(p);
+        \\    const bad_shift: u6 = @bitSizeOf(u64) - 50;
         \\    var big: [65536]u8 = undefined;
-        \\    _ = .{ s, a, b, c, d, e, g, big };
+        \\    _ = .{ s, a, b, c, d, e, g, bad_shift, big };
         \\}
         \\test "test blocks are ignored" {
         \\    const x: u32 = @intFromFloat(1.0);
@@ -508,8 +556,8 @@ test "audit_zig_safety: catches every forbidden pattern and ignores tests/commen
 
     // Expect: 1 closed enum, 2 non-opt ptrs, 1 setRuntimeSafety, 1 ptrFromInt,
     // 2 catch/orelse unreachable, 1 raw ptr slice, 1 manual simd deref,
-    // 1 raw intFromFloat, 1 constCast, 1 large stack array = 12 findings.
-    try std.testing.expectEqual(@as(usize, 12), findings.items.len);
+    // 1 raw intFromFloat, 1 constCast, 1 narrow-bitsize-arith, 1 large stack array = 13 findings.
+    try std.testing.expectEqual(@as(usize, 13), findings.items.len);
 }
 
 test "audit_zig_safety: clean C ABI and safe helpers produce zero findings" {
@@ -519,7 +567,8 @@ test "audit_zig_safety: clean C ABI and safe helpers produce zero findings" {
         \\pub export fn good_c_fn(p: ?*anyopaque, s: ?[*:0]const u8, len: usize) c_int {
         \\    _ = .{ p, s, len };
         \\    var small: [256]u8 = undefined;
-        \\    _ = &small;
+        \\    const good_shift: u6 = @intCast(@bitSizeOf(u64) - @as(comptime_int, 50));
+        \\    _ = .{ &small, good_shift };
         \\    return 0;
         \\}
     ;

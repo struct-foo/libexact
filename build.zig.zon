@@ -1,6 +1,6 @@
 .{
     .name = .libexact,
-    .version = "0.8.0",
+    .version = "0.8.1",
     .minimum_zig_version = "0.17.1",
     .fingerprint = 0x168091e228c1c6d8,
     .paths = .{

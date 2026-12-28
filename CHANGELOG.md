@@ -2,6 +2,15 @@
 
 All notable changes to `libexact` are documented in this file.
 
+## [0.8.1] (2026-12-28)
+
+### Fixes & Verification Hardening
+
+- **Fix `HI50_SHIFT_U64` narrow-integer shift overflow in `crandall_rns_fwht.zig`**: Use explicit `@intCast(@bitSizeOf(u64) - @as(comptime_int, PRIME_BITS))` (and likewise for `HI50_SHIFT_RADIX52` and `lattice.zig` sign shifts) so `mulModCrandall50(Ptx, ...)` compiles cleanly when instantiated by downstream callers.
+- **Fix `montProduct` comptime branch quota in `wide_arith.zig`**: Add `@setEvalBranchQuota(16_384)` inside `montProduct` so `mulMont3Limb` / `montProduct` instantiate cleanly inside `inline for` loops and comptime contexts.
+- **Public Generic Instantiation Gate (`zig build audit-generics` + `tests/generic_instantiation.zig`)**: Add a tokenizer-based audit gate verifying that 100% (`421/421`) of `pub` generic functions and type constructors (`comptime` / `anytype`) in `src/` are concretely instantiated in tests, plus comprehensive instantiation tests and `std.testing.refAllDecls` checks across exact math and all 16 DSP modules.
+- **Safety Linter Rule 10 (`narrow-bitsize-arith`)**: Enforce explicit `@intCast` whenever `u1`..`u7` declarations perform arithmetic with `@bitSizeOf(...)` in `tools/audit_zig_safety.zig`.
+
 ## [0.8.0] (2026-12-28)
 
 ### Initial Release

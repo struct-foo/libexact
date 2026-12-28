@@ -377,10 +377,26 @@ pub fn build(b: *std.Build) void {
     const audit_codebase_step = b.step("audit-codebase", "Audit repo for legacy naming and internal plan references");
     audit_codebase_step.dependOn(&audit_codebase_run.step);
 
-    const audit_step = b.step("audit", "Run all native Zig quality gates (audit-safety, audit-limits, audit-codebase)");
+    const audit_generics_mod = b.createModule(.{
+        .root_source_file = b.path("tools/audit_generics.zig"),
+        .target = b.graph.host,
+        .optimize = .ReleaseSafe,
+    });
+    const audit_generics_exe = b.addExecutable(.{
+        .name = "audit-generics",
+        .root_module = audit_generics_mod,
+    });
+    const audit_generics_run = b.addRunArtifact(audit_generics_exe);
+    audit_generics_run.addArgs(&.{ "--max-total", "0" });
+    audit_generics_run.addPassthruArgs();
+    const audit_generics_step = b.step("audit-generics", "Verify every pub generic function/type in src/ is instantiated in tests");
+    audit_generics_step.dependOn(&audit_generics_run.step);
+
+    const audit_step = b.step("audit", "Run all native Zig quality gates (audit-safety, audit-limits, audit-codebase, audit-generics)");
     audit_step.dependOn(audit_safety_step);
     audit_step.dependOn(audit_limits_step);
     audit_step.dependOn(audit_codebase_step);
+    audit_step.dependOn(audit_generics_step);
 
     // ---- Runnable Zig Doctests (`zig build doctest`) ------------------------
 
@@ -669,6 +685,20 @@ pub fn build(b: *std.Build) void {
         test_step.dependOn(&ref_run.step);
         const test_ref_step = b.step("test-ref", "Run published standard mathematical & DSP Known-Answer Test (KAT) vectors");
         test_ref_step.dependOn(&ref_run.step);
+
+        const generic_inst_mod = b.createModule(.{
+            .root_source_file = b.path("tests/generic_instantiation.zig"),
+            .target = target,
+            .optimize = optimize,
+        });
+        generic_inst_mod.addImport("libexact", mod);
+        const generic_inst_tests = b.addTest(.{
+            .name = "libexact-generic-instantiation",
+            .root_module = generic_inst_mod,
+            .filters = test_filters,
+            .use_llvm = true,
+        });
+        test_step.dependOn(&b.addRunArtifact(generic_inst_tests).step);
     }
 
     // Tooling unit tests
@@ -676,5 +706,6 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = audit_safety_mod })).step);
     test_step.dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = audit_limits_mod })).step);
     test_step.dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = audit_codebase_mod })).step);
+    test_step.dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = audit_generics_mod })).step);
     test_step.dependOn(&b.addRunArtifact(gen_doctests_tests).step);
 }

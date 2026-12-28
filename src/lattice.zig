@@ -63,14 +63,14 @@ const ROUND_INT_GUARD_BITS: i32 = 2;
 /// 1 sign bit (bit 63), 11 biased exponent bits (bias = 1023, mask = `0x7ff`), 52 fractional significand bits.
 const F64_EXP_BIAS: i32 = std.math.floatExponentMax(f64);
 const F64_MANT_BITS: i32 = std.math.floatFractionalBits(f64);
-const F64_SIGN_SHIFT: u6 = @bitSizeOf(f64) - 1;
+const F64_SIGN_SHIFT: u6 = @intCast(@bitSizeOf(f64) - 1);
 const F64_EXP_MASK: u64 = (@as(u64, 1) << std.math.floatExponentBits(f64)) - 1;
 
 /// IEEE 754-2008 binary128 (`f128`) bit-layout parameters derived from `std.math`:
 /// 1 sign bit (bit 127), 15 biased exponent bits (bias = 16383, mask = `0x7fff`), 112 fractional significand bits.
 const F128_EXP_BIAS: i32 = std.math.floatExponentMax(f128);
 const F128_MANT_BITS: i32 = std.math.floatFractionalBits(f128);
-const F128_SIGN_SHIFT: u7 = @bitSizeOf(f128) - 1;
+const F128_SIGN_SHIFT: u7 = @intCast(@bitSizeOf(f128) - 1);
 const F128_EXP_MASK: u128 = (@as(u128, 1) << std.math.floatExponentBits(f128)) - 1;
 
 comptime {

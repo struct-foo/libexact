@@ -276,7 +276,7 @@ typedef struct ExactNormCorrF32 {
 
 /* ---- Metadata, Dispatch & CPU Probing ------------------------------- */
 
-/* Return the semantic version string (e.g. "0.8.0"). */
+/* Return the semantic version string (e.g. "0.8.1"). */
 EXACT_API const char *exact_version(void);
 
 /* Return the configured dispatch mode of this build. */

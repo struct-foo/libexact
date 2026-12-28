@@ -70,7 +70,7 @@ const struct_specs = [_]StructSpec{
 };
 
 const meta_cpu_fns = [_]FnSpec{
-    .{ .name = "exact_version", .params = &.{}, .doc = "Return the semantic version string (e.g. \"0.8.0\")." },
+    .{ .name = "exact_version", .params = &.{}, .doc = "Return the semantic version string (e.g. \"0.8.1\")." },
     .{ .name = "exact_dispatch_mode", .params = &.{}, .doc = "Return the configured dispatch mode of this build." },
     .{ .name = "exact_runtime_dispatch_enabled", .params = &.{}, .doc = "Return 1 if multi-object runtime dispatch is active, else 0." },
     .{ .name = "exact_active_isa", .params = &.{}, .doc = "Return the active ISA executing batch kernels." },

@@ -5,7 +5,7 @@
 Add `libexact` to `build.zig.zon`:
 
 ```console
-$ zig fetch --save https://github.com/struct-foo/libexact/archive/refs/tags/v0.8.0.tar.gz
+$ zig fetch --save https://github.com/struct-foo/libexact/archive/refs/tags/v0.8.1.tar.gz
 ```
 
 Wire it in `build.zig`:

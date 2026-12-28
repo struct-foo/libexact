@@ -65,9 +65,9 @@ const SMEM_STAGES: usize = std.math.log2_int(usize, SMEM_TILE_LEN);
 /// Maximum bit-width of Crandall offsets `c_j` (`c_j <= 675 < 2^10`).
 const CRANDALL_MAX_C_BITS: u6 = 10;
 /// Shift aligning the upper 64-bit product word above `prod_lo >> 50` (`64 - 50 = 14`).
-const HI50_SHIFT_U64: u6 = @bitSizeOf(u64) - PRIME_BITS;
+const HI50_SHIFT_U64: u6 = @intCast(@bitSizeOf(u64) - @as(comptime_int, PRIME_BITS));
 /// Shift aligning the upper 52-bit IFMA limb above `prod_lo >> 50` (`52 - 50 = 2`).
-const HI50_SHIFT_RADIX52: u6 = 52 - PRIME_BITS;
+const HI50_SHIFT_RADIX52: u6 = @intCast(52 - @as(comptime_int, PRIME_BITS));
 
 /// RNS dynamic range (`24 * 50 = 1200` bits) plus 80 bits of sign/guard headroom,
 /// rounding cleanly to a 64-bit word boundary (`1200 + 80 = 1280 = 20 * 64` bits).

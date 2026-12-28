@@ -9,7 +9,7 @@
 int main(void) {
     /* 1. Version, dispatch mode, CPU probing & TropicalCost */
     const char *ver = exact_version();
-    assert(ver != NULL && strcmp(ver, "0.8.0") == 0);
+    assert(ver != NULL && strcmp(ver, "0.8.1") == 0);
 
     ExactCpuIsa isa = exact_active_isa();
     assert(exact_isa_name(isa) != NULL && strlen(exact_isa_name(isa)) > 0);
