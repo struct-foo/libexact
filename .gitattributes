@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.zig text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.lean text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.nix text eol=lf
+*.zon text eol=lf
+*.toml text eol=lf
+*.svg text eol=lf

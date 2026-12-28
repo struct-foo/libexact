@@ -1,0 +1,71 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  package-and-release:
+    name: Package, Sign & Release Multi-Target Artifacts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - uses: DeterminateSystems/magic-nix-cache-action@7a757cab7ee1211f45fdf169aa82f04b7296e697 # main
+        with:
+          use-flakehub: false
+          use-gha-cache: true
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # main
+
+      - name: Verify audits, headers, doctests, unit tests, and build release tarballs
+        run: |
+          nix develop path:. -c bash -euo pipefail -c '
+            zig build audit
+            zig build check-headers
+            zig build doctest -Ddispatch=comptime
+            zig build test -Doptimize=ReleaseSafe -Ddispatch=auto
+            zig build package-rc
+          '
+          VERSION="$(sed -n 's/^[[:space:]]*\.version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' build.zig.zon | head -n1)"
+          echo "RELEASE_VERSION=$VERSION" >> "$GITHUB_ENV"
+          (cd "zig-out/dist/v${VERSION}" && sha256sum -c SHA256SUMS)
+
+      - name: Keyless Sigstore Cosign signatures (.sigstore.json bundles)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          cd "zig-out/dist/v${RELEASE_VERSION}"
+          for f in *.tar.gz SHA256SUMS PROVENANCE.txt; do
+            [ -f "$f" ] || continue
+            cosign sign-blob --yes --bundle "${f}.sigstore.json" "$f"
+          done
+
+      - name: Attest SLSA build provenance (GitHub Attestations)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            zig-out/dist/v*/*.tar.gz
+            zig-out/dist/v*/SHA256SUMS
+            zig-out/dist/v*/PROVENANCE.txt
+
+      - name: Upload release artifacts for workflow_dispatch inspection
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: libexact-v${{ env.RELEASE_VERSION }}-dist
+          path: zig-out/dist/v*/*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
+        with:
+          generate_release_notes: true
+          files: zig-out/dist/v*/*
